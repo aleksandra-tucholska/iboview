@@ -371,6 +371,49 @@ public:
    FFreeLabel(QString Text, FVec3d vPos, double fSize, uint32_t dwColor, QObject *parent = 0);
 };
 
+// A translucent rectangle in 3D space (e.g., a symmetry plane), spanned by u and normal x u around center.
+// Written by hand (not by make_properties.py); script: FreePlane({center: [...], normal: [...], u: [...], size_u: 5, size_v: 5, color: 0x40...})
+class FFreePlane : public FFreeObject
+{
+   Q_OBJECT
+public:
+   struct FFreePlaneData : public QSharedData {
+      FVec3d m_Center, m_Normal, m_U;
+      double m_SizeU, m_SizeV;
+      uint32_t m_Color;
+   };
+   typedef QExplicitlySharedDataPointer<FFreePlaneData>
+      FSharedDataPtr;
+   explicit FFreePlane(QObject *parent = 0, FSharedDataPtr dref = FSharedDataPtr());
+   QSharedPointer<FFreeObject> newLinkedObject(QObject *parent);
+   QSharedPointer<FFreeObject> newClonedObject(QObject *parent) const;
+   Q_SLOT void setp(QVariantMap const &vm);
+
+   Q_PROPERTY(FVec3d center READ GetCenter WRITE SetCenter)
+   Q_PROPERTY(FVec3d normal READ GetNormal WRITE SetNormal)
+   Q_PROPERTY(FVec3d u READ GetU WRITE SetU)
+   Q_PROPERTY(double size_u READ GetSizeU WRITE SetSizeU)
+   Q_PROPERTY(double size_v READ GetSizeV WRITE SetSizeV)
+   Q_PROPERTY(uint32_t color READ GetColor WRITE SetColor)
+   FVec3d GetCenter() const { return d->m_Center; }
+   FVec3d GetNormal() const { return d->m_Normal; }
+   FVec3d GetU() const { return d->m_U; }
+   double GetSizeU() const { return d->m_SizeU; }
+   double GetSizeV() const { return d->m_SizeV; }
+   uint32_t GetColor() const { return d->m_Color; }
+   Q_SLOT void SetCenter(FVec3d o) { d->m_Center = o; }
+   Q_SLOT void SetNormal(FVec3d o) { d->m_Normal = o; }
+   Q_SLOT void SetU(FVec3d o) { d->m_U = o; }
+   Q_SLOT void SetSizeU(double o) { d->m_SizeU = o; }
+   Q_SLOT void SetSizeV(double o) { d->m_SizeV = o; }
+   Q_SLOT void SetColor(uint32_t o) { d->m_Color = o; }
+public slots:
+   QString toString() const;
+protected:
+   FSharedDataPtr
+      d;
+};
+
 // don't ask.
 class FInvalidFreeObject : public FFreeObject
 {

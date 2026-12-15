@@ -370,6 +370,35 @@ public:
       QJSEngine::setObjectOwnership(pobj, QJSEngine::JavaScriptOwnership);
       return m_pEngine->newQObject(pobj);
    }
+
+   // FreePlane({center, normal, u, size_u, size_v, color}) and FreeLabel({text, pos, size, color}): one object-literal argument
+   Q_INVOKABLE QJSValue freeplane_impl(QVariantList const &args) const
+   {
+      if (args.size() != 1)
+         return m_pEngine->newErrorObject(QJSValue::RangeError, "FreePlane.ctor(): expected one argument {center, normal, u, size_u, size_v, color}");
+      QVariantMap vm = args[0].toMap();
+      for (char const *Key : {"center", "normal", "u"})
+         if (vm.contains(Key)) vm[Key] = QVariant::fromValue(FromVariant(vm[Key]));
+      if (vm.contains("color")) vm["color"] = QVariant::fromValue(uint32_t(vm["color"].toDouble()));
+      FFreePlane *pobj(new FFreePlane(m_pEngine));
+      pobj->setp(vm);
+      QJSEngine::setObjectOwnership(pobj, QJSEngine::JavaScriptOwnership);
+      return m_pEngine->newQObject(pobj);
+   }
+
+   Q_INVOKABLE QJSValue freelabel_impl(QVariantList const &args) const
+   {
+      if (args.size() != 1)
+         return m_pEngine->newErrorObject(QJSValue::RangeError, "FreeLabel.ctor(): expected one argument {text, pos, size, color}");
+      QVariantMap vm = args[0].toMap();
+      FFreeLabel *pobj(new FFreeLabel(QString(), FVec3d(0,0,0), 0.5, 0xff000000, m_pEngine));
+      if (vm.contains("text")) pobj->SetText(vm["text"].toString());
+      if (vm.contains("pos")) pobj->SetPos(FromVariant(vm["pos"]));
+      if (vm.contains("size")) pobj->SetSize(vm["size"].toDouble());
+      if (vm.contains("color")) pobj->SetColor(uint32_t(vm["color"].toDouble()));
+      QJSEngine::setObjectOwnership(pobj, QJSEngine::JavaScriptOwnership);
+      return m_pEngine->newQObject(pobj);
+   }
 };
 
 
@@ -432,11 +461,21 @@ void ExecScript(IApplication *app, IView3d *view, QString const &ScriptText, QSt
       "String.prototype.join = function() { return __script_globals.join_impl(this, Array.prototype.slice.call(arguments)); };\n"
       "function __vec3_toString() { return 'Vec3(' + this.x + ',' + this.y + ',' + this.z + ')'; }\n"
       "function Vec3() { return __script_globals.vec3_impl(Array.prototype.slice.call(arguments)); }\n"
-      "function FreeLine() { return __script_globals.freeline_impl(Array.prototype.slice.call(arguments)); }\n",
+      "function FreeLine() { return __script_globals.freeline_impl(Array.prototype.slice.call(arguments)); }\n"
+      "function FreePlane() { return __script_globals.freeplane_impl(Array.prototype.slice.call(arguments)); }\n"
+      "function FreeLabel() { return __script_globals.freelabel_impl(Array.prototype.slice.call(arguments)); }\n",
       "<script-bootstrap>");
    if (BootstrapResult.isError()) {
       IvNotify(NOTIFY_Error, "Internal error setting up script engine bootstrap functions:\n" + BootstrapResult.toString());
       return;
+   }
+
+   {
+      QJSValue Args = ScriptEngine.newArray(g_ScriptArgs.size());
+      for (int i = 0; i < g_ScriptArgs.size(); ++ i)
+         Args.setProperty(quint32(i), g_ScriptArgs[i]);
+      ScriptEngine.globalObject().setProperty("args", Args);
+      ScriptEngine.globalObject().setProperty("symel", g_SymEl);
    }
 
    QJSValue

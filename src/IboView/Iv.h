@@ -112,6 +112,10 @@ extern QMainWindow *g_pMainWindow; // for usage as dialog parent.
 
 extern bool g_ShowVirtualOrbitals;
 extern int g_nMaxOmpThreads;
+extern bool g_Headless;
+extern QStringList g_ScriptArgs;
+extern bool g_SymEl;
+int IvInitScripts(QStringList const &Args);
 
 enum FNotificationClass {
    NOTIFY_Information,

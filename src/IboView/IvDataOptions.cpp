@@ -444,6 +444,53 @@ QString FFreeLabel::toString() const
 //    return res;
 }
 
+FFreePlane::FFreePlane(QObject *parent, FSharedDataPtr dref)
+   : FFreeObject(parent), d(dref)
+{
+   if (!this->d) {
+      this->d = new FFreePlaneData;
+      d->m_Center = FVec3d(0,0,0);
+      d->m_Normal = FVec3d(0,0,1);
+      d->m_U = FVec3d(1,0,0);
+      d->m_SizeU = 5.;
+      d->m_SizeV = 5.;
+      d->m_Color = 0x403070ff;
+   }
+}
+
+QSharedPointer<FFreeObject> FFreePlane::newLinkedObject(QObject *parent) {
+   return QSharedPointer<FFreeObject>(new FFreePlane(parent, this->d));
+}
+
+QSharedPointer<FFreeObject> FFreePlane::newClonedObject(QObject *parent) const {
+   return QSharedPointer<FFreeObject>(new FFreePlane(parent, FSharedDataPtr(new FFreePlaneData(*this->d))));
+}
+
+void FFreePlane::setp(QVariantMap const &vm) {
+   for (QVariantMap::const_iterator it = vm.begin(); it != vm.end(); ++ it) {
+      if (it.key() == "center") { SetCenter(FVec3d_FromVariant(it.value())); continue; }   // script arrays -> FVec3d
+      if (it.key() == "normal") { SetNormal(FVec3d_FromVariant(it.value())); continue; }
+      if (it.key() == "u") { SetU(FVec3d_FromVariant(it.value())); continue; }
+      QByteArray propName = it.key().toUtf8();
+      int iMetaProp = this->metaObject()->indexOfProperty(propName.constData());
+      if (iMetaProp == -1) {
+         IvNotify(NOTIFY_Warning, IvFmt("FFreePlane::setp(): attempted to set non-existent property '%1'. Ignored.", it.key()));
+         continue;
+      }
+      if (!this->metaObject()->property(iMetaProp).write(this, it.value()))
+         IvNotify(NOTIFY_Warning, IvFmt("FFreePlane::setp(): failed to set property '%1' to '%2'.", it.key(), it.value().toString()));
+   }
+}
+
+QString FFreePlane::toString() const
+{
+   QString res;
+   QTextStream str(&res);
+   str << "FreePlane(center " << GetCenter() << ", normal " << GetNormal() << ", size " << GetSizeU() << " x " << GetSizeV() << ")";
+   return res;
+}
+
+
 FInvalidFreeObject::FInvalidFreeObject(QObject *parent)
    : FFreeObject(parent)
 {}
