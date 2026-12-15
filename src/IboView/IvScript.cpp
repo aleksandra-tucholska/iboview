@@ -386,7 +386,12 @@ void ExecScript(IApplication *app, IView3d *view, QString const &ScriptText, QSt
    ScriptEngine.globalObject().setProperty("app", ScriptEngine.newQObject(app));
    // FIXME: added IApplication as both "app" and "doc" until things get sorted out.
    ScriptEngine.globalObject().setProperty("doc", ScriptEngine.newQObject(app));
-   ScriptEngine.globalObject().setProperty("view", ScriptEngine.newQObject(view));
+   QJSValue
+      ViewObject = ScriptEngine.newQObject(view);
+   // QJSEngine does not expose named child objects as properties (QtScript did); scripts use 'view.camera'.
+   if (QObject *pCamera = view->findChild<QObject*>("camera", Qt::FindDirectChildrenOnly))
+      ViewObject.setProperty("camera", ScriptEngine.newQObject(pCamera));
+   ScriptEngine.globalObject().setProperty("view", ViewObject);
    // 'app'/'view' are externally owned, long-lived objects (they outlive this
    // function and this per-call ScriptEngine). QJSEngine::newQObject() defaults
    // to taking JavaScript ownership of any wrapped QObject that has no parent,
