@@ -382,6 +382,7 @@ void ExecScript(IApplication *app, IView3d *view, QString const &ScriptText, QSt
    IvEmit("--- exec script '%1'", ScriptName);
    QJSEngine
       ScriptEngine;
+   ScriptEngine.installExtensions(QJSEngine::ConsoleExtension);   // print() and console.log(), as QtScript had print()
 
    ScriptEngine.globalObject().setProperty("app", ScriptEngine.newQObject(app));
    // FIXME: added IApplication as both "app" and "doc" until things get sorted out.
