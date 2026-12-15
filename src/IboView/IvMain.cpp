@@ -27,6 +27,7 @@
 // see: http://stackoverflow.com/questions/25661295/why-does-qcoreapplication-call-setlocalelc-all-by-default-on-unix-linux
 #include <iostream>
 #include <QApplication>
+#include <QJSEngine>
 #include <QSurfaceFormat>
 #include <QDialog>
 #include <QTableView>
@@ -498,6 +499,14 @@ void IApplication::quit()
    std::cout << "!Invoked quit() from script." << std::endl;
 }
 
+// objects returned to scripts belong to the document; without a parent QJSEngine would take ownership and delete them.
+static QObject *KeepCppOwnership(QObject *pObj)
+{
+   if (pObj)
+      QJSEngine::setObjectOwnership(pObj, QJSEngine::CppOwnership);
+   return pObj;
+}
+
 // // FElementOptionsList &IApplication::element_options()
 // QObjectList IApplication::element_options()
 // {
@@ -513,7 +522,7 @@ void IApplication::quit()
 
 QObject *IApplication::wf_options()
 {
-   return document->GetWfOptions();
+   return KeepCppOwnership(document->GetWfOptions());
 }
 
 
@@ -524,7 +533,7 @@ QObject *IApplication::element_options(int iElem)
       &ol = document->GetElementOptions();
 //    return document->pElementOptions(iAt);
    if (iElem >= 0 && iElem < ol.size())
-      return ol[iElem].data();
+      return KeepCppOwnership(ol[iElem].data());
    return 0;
 }
 
@@ -546,14 +555,14 @@ QObject* IApplication::atom_options(int iAtom_)
    FAtomOptions
       &ao = document->AtomOptions(iAtom);
    if (ao.pPropertiesOverride)
-      return &*ao.pPropertiesOverride;
+      return KeepCppOwnership(&*ao.pPropertiesOverride);
    // detach atom options from element defaults.
    FElementOptions
       *pOrig = document->pElementOptions(iAtom);
    if (!pOrig)
       return 0;
    ao.pPropertiesOverride = new FElementOptions(pOrig, 0);
-   return &*ao.pPropertiesOverride;
+   return KeepCppOwnership(&*ao.pPropertiesOverride);
 }
 
 void IApplication::reset_atom_options(int iAtom_)
@@ -586,12 +595,12 @@ uint IApplication::num_frames()
 
 QObject* IApplication::frame(int iFrame)
 {
-   return document->GetFrame(iFrame);
+   return KeepCppOwnership(document->GetFrame(iFrame));
 }
 
 QObject* IApplication::frame()
 {
-   return document->GetCurrentFrame();
+   return KeepCppOwnership(document->GetCurrentFrame());
 }
 
 void IApplication::add_bond(int iAt, int jAt, QString const &Flags)
