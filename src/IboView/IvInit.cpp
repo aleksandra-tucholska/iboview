@@ -2,7 +2,7 @@
  * orbital occupations and irreps, without starting the GUI.
  * Camera: principal axes of the heavy atoms (all atoms if <= 2 heavy atoms); planar or 3D: long axis horizontal, view
  * 40 deg off the plane normal; linear: side view 45 deg between the two pi planes; camera 20 bohr from the origin; zoom
- * fits the molecule plus ~6 bohr (half that zoom for virtual orbitals). Same rule as ~/.claude/skills/iboview/scripts/camera.py.
+ * fits the molecule plus ~6 bohr (same zoom for occupied and virtual orbitals). Same rule as ~/.claude/skills/iboview/scripts/camera.py.
  * set_dir and set_vup must come before set_pos (set_pos divides by the overlap with the current view direction).
  * MO numbers are the molden order, 1-based, as app.show_mo uses them for restricted molden files. */
 #include <cmath>
@@ -709,7 +709,7 @@ int IvInitScripts(QStringList const &Args)
    if (Vir.size() > size_t(nShow)) Vir.resize(nShow);
 
    QString Kind;
-   QString CamOcc = Camera(Atoms, 2175, 1550, 1.0, Kind), CamVir = Camera(Atoms, 2175, 1550, 0.5, Kind);
+   QString CamOcc = Camera(Atoms, 2175, 1550, 1.0, Kind), CamVir = Camera(Atoms, 2175, 1550, 1.0, Kind);
    QString Header = "// written by 'iboview " + fi.fileName() + " init'; run with: iboview --headless " + fi.fileName() + " <this script>\n"
       "// camera: " + Kind + " molecule, principal axes of the heavy atoms\n";
    Section(out, "SCRIPTS");
@@ -728,7 +728,7 @@ int IvInitScripts(QStringList const &Args)
       QTextStream s(&f);
       s << Script(Header, Jobs[j].Virtual? CamVir : CamOcc, Jobs[j].Virtual, Sel, Mos, HaveSym, QDir(Dir).filePath(Base + Jobs[j].Png), SymBlock);
       out << "    " << Pad(Jobs[j].File, 16) << "MOs " << Pad(Mo, 12)
-          << (Jobs[j].Virtual? "isosurface 30, half zoom" : "") << "\n"
+          << (Jobs[j].Virtual? "isosurface 30" : "") << "\n"
           << "    " << Pad("", 16) << QString::fromUtf8("→ ") << Base << Jobs[j].Png << "_moNN" << (HaveSym? "_<irrep>" : "") << ".png\n";
       if (j == 0) out << "\n";
    }
