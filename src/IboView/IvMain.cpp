@@ -877,6 +877,9 @@ void LinkPropertyWidgets(QObject *pTarget, QWidget *pWidgetContainer, char const
 
 
 QMainWindow *g_pMainWindow = 0; // for usage as dialog parent.
+bool g_Headless = false;
+bool g_SymEl = false;        // --symel: scripts see `symel` = true and draw the symmetry elements
+QStringList g_ScriptArgs;   // command-line words after the script, available in scripts as `args`
 
 FMainWindow::FMainWindow(QWidget *parent, Qt::WindowFlags flags)
    : FBase(parent, flags),
@@ -2547,6 +2550,8 @@ void FMainWindow::processInputs()
    load_files_(s_CommandLineArgs);
 
    IvNotify(NOTIFY_FinishWork, "");
+   if (g_Headless)
+      QCoreApplication::quit();
 }
 
 
@@ -2720,7 +2725,7 @@ void FMainWindow::notifyUser(FNotificationClass NotifyClass, QString const &Text
       }
 
       UpdateStatus(NotifyClass, Text);
-      if (NotifyClass == NOTIFY_Error) {
+      if (!g_Headless && NotifyClass == NOTIFY_Error) {
          QMessageBox::critical(this, Title, Message);
       }
    //    else if (NotifyClass == NOTIFY_Warning)
@@ -2912,7 +2917,7 @@ struct FCmdLineArg: public option::Arg
 };
 
 
-enum FOptionIndex { OPTION_Unknown, OPTION_Help, OPTION_ShowVirtuals, OPTION_SkipVirtuals, OPTION_NumThreads, OPTION_ViewAlpha, OPTION_AllowBackfaces, OPTION_UseStyleFile };
+enum FOptionIndex { OPTION_Unknown, OPTION_Help, OPTION_ShowVirtuals, OPTION_SkipVirtuals, OPTION_NumThreads, OPTION_ViewAlpha, OPTION_AllowBackfaces, OPTION_UseStyleFile, OPTION_Headless, OPTION_SymEl };
 enum FOptionType { OPTTYPE_Other = 0, OPTTYPE_Enable = 1, OPTTYPE_Disable = 2};
 static const option::Descriptor s_OptionDesc[] =
 {
@@ -2925,6 +2930,9 @@ static const option::Descriptor s_OptionDesc[] =
    {OPTION_UseStyleFile, OPTTYPE_Disable, "", "disable-style", FCmdLineArg::None, "  --disable-style  \tIf set, disable custom style sheet for widgets. Some colors may look off." },
    {OPTION_ViewAlpha, OPTTYPE_Disable, "", "disable-alpha", FCmdLineArg::None, "  --disable-alpha  \tIf set, disable destination alpha in 3d window (workaround for MacOS window compositing)." },
    {OPTION_AllowBackfaces, OPTTYPE_Disable, "", "disable-backfaces", FCmdLineArg::None, "  --disable-backfaces  \tIf set, disable option to turn on orbital back faces (workaround for MacOS OpenGL driver bugs)." },
+   {OPTION_Headless, 0, "", "headless", FCmdLineArg::None, "  --headless  \tRun script non-interactively using offscreen rendering (no window shown). Requires Mesa/software GL.\n"
+                                                         "  file.molden init  \tWrite save_occup.js and save_virt.js next to the molden file and print its orbitals and irreps." },
+   {OPTION_SymEl, 0, "", "symel", FCmdLineArg::None, "  --symel  \tScripts written by 'init' also draw the symmetry elements (axes, mirror planes)." },
    {0,0,0,0,0,0}
 };
 
@@ -2959,6 +2967,14 @@ int wrapped_main(int &argc, char *argv[])
       return 0;
    }
 
+   if (options[OPTION_SymEl])
+      g_SymEl = true;
+   if (options[OPTION_Headless]) {
+      g_Headless = true;
+      // redirect Qt to use software offscreen rendering so no window appears.
+      qputenv("QT_QPA_PLATFORM", "offscreen");
+   }
+
    if (options[OPTION_ViewAlpha].last()->type() == OPTTYPE_Disable)
       g_WorkAroundAlphaCompositing = true;
    if (options[OPTION_AllowBackfaces].last()->type() == OPTTYPE_Disable)
@@ -2966,6 +2982,25 @@ int wrapped_main(int &argc, char *argv[])
 
    for (int i = 0; i < parse.nonOptionsCount(); ++ i)
       s_CommandLineArgs.append(QString(parse.nonOption(i)));
+
+   if (s_CommandLineArgs.contains("init"))
+      return IvInitScripts(s_CommandLineArgs);   // writes save_occup.js/save_virt.js, no GUI (IvInit.cpp)
+
+   // words after the first script that are not files go to the scripts as `args` (e.g. 'save_occup.js B1g 10')
+   for (int i = 0, iScript = -1; i < s_CommandLineArgs.size(); ++ i) {
+      QString a = s_CommandLineArgs[i];
+      if (a == "--symel") {   // also accepted after the script (the option parser stops at the first file name)
+         g_SymEl = true;
+         s_CommandLineArgs.removeAt(i);
+         -- i;
+      } else if (iScript < 0) {
+         if (a.endsWith(".js", Qt::CaseInsensitive) || a.endsWith(".chai", Qt::CaseInsensitive)) iScript = i;
+      } else if (!QFileInfo(a).exists()) {
+         g_ScriptArgs.append(a);
+         s_CommandLineArgs.removeAt(i);
+         -- i;
+      }
+   }
 
    if (options[OPTION_NumThreads]) {
       g_nMaxOmpThreads = QString(options[OPTION_NumThreads].arg).toInt();

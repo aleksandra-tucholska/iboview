@@ -184,6 +184,7 @@ public:
 
    void RenderFreeLabel(FFreeLabel *pFreeLabel, uint RenderFlags, FShaderSet &ShaderSet);
    void RenderFreeLine(FFreeLine *pFreeLine, uint RenderFlags, FShaderSet &ShaderSet);
+   void RenderFreePlane(FFreePlane *pFreePlane, uint RenderFlags, FShaderSet &ShaderSet);
    void RenderFreeObject(FFreeObject *pFreeObject, uint RenderFlags, FShaderSet &ShaderSet);
    void RenderFreeObjects(FFreeObjectSet &FreeObjects, uint RenderFlags, FShaderSet &ShaderSet);
    void RenderAtomSet(FGeometry &Geometry, uint RenderFlags, FShaderSet &ShaderSet);
@@ -802,7 +803,7 @@ void FViewImpl::RenderObjects(uint RenderFlags, FShaderSet &ShaderSet)
 //          if (pFreeObjects != 0 && (RenderFlags & RENDER_Transparent) != 0)
 //          if (pFreeObjects != 0 && (RenderFlags & RENDER_Opaque) != 0)
 //             RenderFreeObjects(*pFreeObjects, RenderFlags, ShaderSet);
-         if (pFreeObjects != 0 && (RenderFlags & RENDER_Opaque) != 0)
+         if (pFreeObjects != 0)   // lines and labels: opaque pass; planes: transparent pass (RenderFreeObject)
             RenderFreeObjects(*pFreeObjects, RenderFlags, ShaderSet);
 
          FVolumeDataSet
@@ -815,7 +816,7 @@ void FViewImpl::RenderObjects(uint RenderFlags, FShaderSet &ShaderSet)
 
    if (RenderFlags == RENDER_Opaque) {
       // render text (atom labels).
-      if (v->RenderAnyLabels()) {
+      if (true) {   // also free labels (FreeLabel), which do not depend on the atom label options
          CALL_GL( glEnable(GL_BLEND) );
          CALL_GL( glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA) );
          FSetSceneUniformProxy
@@ -1605,6 +1606,54 @@ void FViewImpl::RenderFreeLine(FFreeLine *pFreeLine, uint RenderFlags, FShaderSe
 }
 
 
+// translucent rectangle center +/- size_u*u +/- size_v*v (v = normal x u), drawn with both windings so that
+// it is visible from either side with back-face culling on. The color (incl. alpha) goes into the vertices,
+// as for orbital iso-surfaces, which are drawn in the same transparent pass.
+void FViewImpl::RenderFreePlane(FFreePlane *pFreePlane, uint RenderFlags, FShaderSet &ShaderSet)
+{
+   FVec3d
+      c = pFreePlane->GetCenter(), n = pFreePlane->GetNormal(), u = pFreePlane->GetU();
+   double fn = std::sqrt(n[0]*n[0] + n[1]*n[1] + n[2]*n[2]);
+   if (fn == 0.)
+      return;
+   n *= 1./fn;
+   double un = u[0]*n[0] + u[1]*n[1] + u[2]*n[2];
+   u -= un * n;
+   double fu = std::sqrt(u[0]*u[0] + u[1]*u[1] + u[2]*u[2]);
+   if (fu < 1e-8) {
+      // u parallel to the normal: take any direction perpendicular to it.
+      u = (std::abs(n[0]) < 0.9)? FVec3d(1,0,0) : FVec3d(0,1,0);
+      un = u[0]*n[0] + u[1]*n[1] + u[2]*n[2];
+      u -= un * n;
+      fu = std::sqrt(u[0]*u[0] + u[1]*u[1] + u[2]*u[2]);
+   }
+   u *= 1./fu;
+   FVec3d
+      v(n[1]*u[2] - n[2]*u[1], n[2]*u[0] - n[0]*u[2], n[0]*u[1] - n[1]*u[0]);
+   double a = pFreePlane->GetSizeU(), b = pFreePlane->GetSizeV();
+   FVec3d Pos[8], Norm[8];
+   double sa[4] = {-1, 1, 1, -1}, sb[4] = {-1, -1, 1, 1};
+   for (int i = 0; i < 4; ++ i) {
+      Pos[i] = Pos[i+4] = c + (sa[i]*a) * u + (sb[i]*b) * v;
+      Norm[i] = n;
+      Norm[i+4] = -1. * n;
+   }
+   unsigned Indices[12] = {0,1,2, 0,2,3, 4,6,5, 4,7,6};
+   FBaseVertex
+      vRefVertex;
+   vRefVertex.dwColor = pFreePlane->GetColor();
+   vRefVertex.iRole = 0;
+   FIndexedTriangleList
+      Quad(&Pos[0], &Norm[0], 8, &Indices[0], 12, vRefVertex);
+   FGlMesh
+      Mesh(Quad);
+   CALL_GL( glUniform4f(ShaderSet.hDiffuseColor, 1.0f, 1.0f, 1.0f, 1.0f) );
+   TrafoView.Actualize(ShaderSet);
+   Mesh.Draw();
+   (void)RenderFlags;
+}
+
+
 void FViewImpl::RenderFreeLabel(FFreeLabel *pFreeLabel, uint RenderFlags, FShaderSet &ShaderSet)
 {
    std::wstring wc = pFreeLabel->GetText().toStdWString();
@@ -1622,6 +1671,17 @@ void FViewImpl::RenderFreeLabel(FFreeLabel *pFreeLabel, uint RenderFlags, FShade
 
 void FViewImpl::RenderFreeObject(FFreeObject *pFreeObject, uint RenderFlags, FShaderSet &ShaderSet)
 {
+   {
+      FFreePlane *pFreePlane = dynamic_cast<FFreePlane*>(pFreeObject);
+      if (pFreePlane != 0) {
+         if (RenderFlags & RENDER_Transparent)
+            RenderFreePlane(pFreePlane, RenderFlags, ShaderSet);
+         return;
+      }
+   }
+   if (!(RenderFlags & RENDER_Opaque))
+      return;
+
    {
       FFreeLine *pFreeLine = dynamic_cast<FFreeLine*>(pFreeObject);
       if (pFreeLine != 0)

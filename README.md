@@ -70,3 +70,18 @@ make -j $(nproc)
 ```
 
 Afterwards, you'll have the `iboview` executable inside your `build` directory.
+
+## Headless branch (this fork)
+
+This branch adds command-line and offscreen use of IboView (Qt5 version):
+
+- `iboview --headless file.molden script.js`: runs the script with offscreen rendering, no window is shown, and quits
+  when the script is done. Error dialogs are not shown in this mode.
+- `iboview file.molden init`: writes `save_occup.js` and `save_virt.js` next to the molden file (with a camera that shows
+  the whole molecule) and prints the orbital occupations and irreps; no GUI is started.
+- `--symel`: the scripts written by `init` also draw the symmetry elements (axes, mirror planes).
+- Words after the script name that are not files are passed to the script as the array `args`
+  (e.g. `iboview --headless file.molden save_occup.js B1g 10`).
+- New script objects: `FreePlane({center, normal, u, size_u, size_v, color})` and `FreeLabel({text, pos, size, color})`.
+
+Build exactly as described above (Qt5, `qmake ../main.pro && make`).

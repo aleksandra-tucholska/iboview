@@ -688,6 +688,30 @@ QScriptValue FFreeLine_ctor(QScriptContext *context, QScriptEngine *engine)
 
 
 
+// FreePlane({center, normal, u, size_u, size_v, color}) and FreeLabel({text, pos, size, color}): one object-literal argument
+QScriptValue FFreePlane_ctor(QScriptContext *context, QScriptEngine *engine)
+{
+   if (context->argumentCount() != 1)
+      return context->throwError(QScriptContext::RangeError, "FreePlane.ctor(): expected one argument {center, normal, u, size_u, size_v, color}");
+   FFreePlane *pobj(new FFreePlane(engine));
+   pobj->setp(qscriptvalue_cast<QVariantMap>(context->argument(0)));
+   return engine->newQObject(pobj, QScriptEngine::ScriptOwnership);
+}
+
+QScriptValue FFreeLabel_ctor(QScriptContext *context, QScriptEngine *engine)
+{
+   if (context->argumentCount() != 1)
+      return context->throwError(QScriptContext::RangeError, "FreeLabel.ctor(): expected one argument {text, pos, size, color}");
+   QVariantMap vm = qscriptvalue_cast<QVariantMap>(context->argument(0));
+   FFreeLabel *pobj(new FFreeLabel(QString(), FVec3d(0,0,0), 0.5, 0xff000000, engine));
+   if (vm.contains("text")) pobj->SetText(vm["text"].toString());
+   if (vm.contains("pos")) pobj->SetPos(FVec3d_FromVariant(vm["pos"]));
+   if (vm.contains("size")) pobj->SetSize(vm["size"].toDouble());
+   if (vm.contains("color")) pobj->SetColor(uint32_t(vm["color"].toDouble()));
+   return engine->newQObject(pobj, QScriptEngine::ScriptOwnership);
+}
+
+
 // QScriptValue Person_ctor(QScriptContext *ctx, QScriptEngine *eng)
 // {
 //     QScriptValue object;
@@ -754,6 +778,15 @@ void ExecScript(IApplication *app, IView3d *view, QString const &ScriptText, QSt
 
    ScriptEngine.globalObject().setProperty("Vec3", ScriptEngine.newFunction(FVec3d_ctor));
    ScriptEngine.globalObject().setProperty("FreeLine", ScriptEngine.newFunction(FFreeLine_ctor));
+   ScriptEngine.globalObject().setProperty("FreePlane", ScriptEngine.newFunction(FFreePlane_ctor));
+   ScriptEngine.globalObject().setProperty("FreeLabel", ScriptEngine.newFunction(FFreeLabel_ctor));
+   {
+      QScriptValue Args = ScriptEngine.newArray(g_ScriptArgs.size());
+      for (int i = 0; i < g_ScriptArgs.size(); ++ i)
+         Args.setProperty(i, QScriptValue(g_ScriptArgs[i]));
+      ScriptEngine.globalObject().setProperty("args", Args);
+      ScriptEngine.globalObject().setProperty("symel", QScriptValue(g_SymEl));
+   }
 
    {
       QScriptValue Vec3Proto = ScriptEngine.newObject();

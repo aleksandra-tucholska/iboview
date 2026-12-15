@@ -294,7 +294,7 @@ equals(HAVE_EXTERNAL_BLAS,0) {
 }
 
 HEADERS += $$IV/Iv.h $$IV/IvMain.h $$IV/IvSettings.h $$IV/IvView3D.h $$IV/IvDataSet.h $$IV/IvDataOptions.h $$IV/IvVolumeDataSet.h $$IV/IvOrbital.h $$IV/IvDocument.h $$IV/IvAnalysis.h $$IV/IvIsoSurface.h $$IV/IvMesh.h $$IV/IvScript.h $$IV/IvIao.h $$IV/IvIrc.h $$IV/IvGl.h $$IV/IvLog.h $$IV/fn_LiberationSans.h
-SOURCES += $$IV/IvMain.cpp $$IV/IvSettings.cpp $$IV/IvView3D.cpp $$IV/IvDataSet.cpp $$IV/IvDataOptions.cpp $$IV/IvVolumeDataSet.cpp $$IV/IvOrbital.cpp $$IV/IvDocument.cpp  $$IV/IvAnalysis.cpp $$IV/IvScript.cpp $$IV/IvMesh.cpp $$IV/IvIsoSurface.cpp $$IV/IvIao.cpp $$IV/IvIrc.cpp $$IV/IvGl.cpp $$IV/IvLog.cpp
+SOURCES += $$IV/IvMain.cpp $$IV/IvInit.cpp $$IV/IvSettings.cpp $$IV/IvView3D.cpp $$IV/IvDataSet.cpp $$IV/IvDataOptions.cpp $$IV/IvVolumeDataSet.cpp $$IV/IvOrbital.cpp $$IV/IvDocument.cpp  $$IV/IvAnalysis.cpp $$IV/IvScript.cpp $$IV/IvMesh.cpp $$IV/IvIsoSurface.cpp $$IV/IvIao.cpp $$IV/IvIrc.cpp $$IV/IvGl.cpp $$IV/IvLog.cpp
 
 HEADERS += $$IV/IvOrbitalFile.h $$IV/IvCurveView.h $$IV/IvComputeWfForm.h $$IV/IvFindOrbitalsForm.h $$IV/IvShowTextForm.h $$IV/IvFixedAspectSvg.h $$IV/IvStatusBar.h $$IV/IvTables.h $$IV/IvEditFramesForm.h $$IV/IvPreferencesForm.h $$IV/IvEditVolumeSurface.h $$IV/IvFileConvert.h $$IV/IvComputeEosForm.h
 SOURCES += $$IV/IvOrbitalFile.cpp $$IV/IvCurveView.cpp $$IV/IvComputeWfForm.cpp $$IV/IvFindOrbitalsForm.cpp $$IV/IvShowTextForm.cpp $$IV/IvFixedAspectSvg.cpp $$IV/IvStatusBar.cpp $$IV/IvTables.cpp $$IV/IvEditFramesForm.cpp $$IV/IvPreferencesForm.cpp $$IV/IvEditVolumeSurface.cpp $$IV/IvFileConvert.cpp $$IV/IvComputeEosForm.cpp
