@@ -194,8 +194,9 @@ QString Script(QString const &Header, QString const &Camera, bool Virtual, std::
    QString s;
    s += QString("// orbitals to plot: MOs i0 ... i1 (molden order, 1-based)\n"
                 "var i0 = %1;\nvar i1 = %2;\n\n").arg(Sel.empty()? 1 : Sel.front()).arg(Sel.empty()? 1 : Sel.back());
-   s += QString("// or by irrep from the command line, e.g.  iboview <molden> <this script> B1g 10\n"
-                "//    -> the 10 %1 orbitals of irrep B1g (fewer if there are fewer), i0/i1 then unused\n\n")
+   s += QString("// or from the command line, i0/i1 then unused:\n"
+                "//    iboview <molden> <this script> 20 50   -> MOs 20 ... 50 (one number: that MO only)\n"
+                "//    iboview <molden> <this script> B1g 10  -> the 10 %1 orbitals of irrep B1g (fewer if there are fewer)\n\n")
         .arg(Virtual? "lowest virtual" : "highest occupied");
    s += Header;
    if (Virtual) s += "view.iso_threshold = 30;\n";
@@ -215,7 +216,11 @@ QString Script(QString const &Header, QString const &Camera, bool Virtual, std::
    s += "var occ = [" + Oc.join(",") + "];\n\n";
    s += QString(
       "var list = [];\n"
-      "if (args.length >= 1) {\n"
+      "if (args.length >= 1 && /^\\d+$/.test(args[0]) && irreps.indexOf(args[0]) < 0 && labels.indexOf(args[0]) < 0) {\n"
+      "   var a = parseInt(args[0]), b = (args.length >= 2)? Math.min(parseInt(args[1]), occ.length) : a;\n"
+      "   for (var i = a; i <= b; ++i) list.push(i);\n"
+      "   print(\"MOs \" + a + \" - \" + b + \": \" + list.length + \" orbital(s)\");\n"
+      "} else if (args.length >= 1) {\n"
       "   var sym = args[0], n = (args.length >= 2)? parseInt(args[1]) : occ.length;\n"
       "   var sel = [];\n"
       "   for (var k = 0; k < occ.length; ++k)\n"
@@ -738,7 +743,8 @@ int IvInitScripts(QStringList const &Args)
    Section(out, "RUN");
    out << "    iboview --headless " << fi.fileName() << " save_occup.js\n";
    out << "    iboview --headless " << fi.fileName() << " save_virt.js\n\n";
-   out << "    set i0 / i1 at the top of a script to choose other orbitals, or pick by irrep:\n";
+   out << "    other orbitals: set i0 / i1 at the top of a script, or give a range or an irrep:\n";
+   out << "    iboview --headless " << fi.fileName() << " save_occup.js <first MO> <last MO>\n";
    out << "    iboview --headless " << fi.fileName() << " save_occup.js <irrep> <n>\n";
    out << "    add --symel to draw the symmetry elements (axes, mirror planes)\n\n";
    return 0;
